@@ -11,6 +11,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node --env-file-if-exists=.env dist/index.js",
     "typecheck": "tsc --noEmit",
+    "test": "node --test",
     "register": "node --env-file-if-exists=.env src/register.ts"
   },
   "dependencies": {
