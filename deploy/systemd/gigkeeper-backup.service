@@ -1,0 +1,18 @@
+[Unit]
+Description=Create a verified GigKeeper SQLite backup
+
+[Service]
+Type=oneshot
+User=gigkeeper
+Group=gigkeeper
+WorkingDirectory=/opt/gigkeeper
+EnvironmentFile=/etc/gigkeeper/gigkeeper.env
+ExecStart=/usr/local/bin/node /opt/gigkeeper/dist/db-maintenance.js backup
+TimeoutStartSec=10min
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/gigkeeper
+StandardOutput=journal
+StandardError=journal

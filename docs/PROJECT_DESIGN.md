@@ -6,7 +6,7 @@ GigKeeper uses Node.js, npm, strict TypeScript and discord.js with native slash 
 
 ## The Sacred Ledger
 
-The bot opens `data/gigkeeper.sqlite` at startup with Node's synchronous SQLite API. It creates the schema and idempotently seeds Stormpyre, Victimarum and Seidur by slug. Gigs reference band rows by foreign key. Bands and gigs have no Discord guild association. The creator's Discord ID is stored as text and timestamps use UTC. Exact gig dates and travel dates are date-only ISO strings and display in Finnish format. Approximate dates are free text.
+The bot opens the SQLite database configured by `GIGKEEPER_DB_PATH`, defaulting to `data/gigkeeper.sqlite` locally. It creates the schema and idempotently seeds Stormpyre, Victimarum and Seidur by slug. Gigs reference band rows by foreign key. Bands and gigs have no Discord guild association. The creator's Discord ID is stored as text and timestamps use UTC. Exact gig dates and travel dates are date-only ISO strings and display in Finnish format. Approximate dates are free text.
 
 Creating a gig takes a band and name. The optional status defaults to Unconfirmed. The saved record links to three prefilled edit forms for identity and status, dates, and location and notes. Optional fields can be cleared, and a record version prevents stale forms or confirmations from overwriting or deleting newer data. Exact dates are validated before switching date modes or writing to the database. Permanent deletion requires explicit confirmation. Cancelling and completing bookings preserves their history. Gig IDs stay stable and are shown as secondary metadata.
 
@@ -22,14 +22,20 @@ Every gig request checks the server and current authorization, including autocom
 
 Headquarters gets `/ping`, `/gig` and `/admin`. Other active servers get `/ping` and `/gig`. An administrator verifies the bot has access to a new server and publishes regular guild commands before enabling access. Unregistering a guild disables access first. An inactive row remains while Discord command cleanup is pending so the operation can be retried. Registration is guild-specific and the invite alone does not grant access. See the [README](../README.md) for configuration, command usage and manual verification.
 
+## The Eternal Watch
+
+Milestone VI is split into deployment preparation and actual deployment. The initial v0.1.0 closed beta will run on a dedicated Linux VM on the private host. systemd runs the compiled bot as a dedicated service account and collects logs in journald. The application uses outbound Discord connections. The state and backup directories live outside the repository.
+
+Online snapshots use SQLite's backup API. Snapshots are checked before publication and restore. The bot stops accepting interactions on SIGTERM or SIGINT, drains accepted work and closes the database. Restore requires a stopped bot, coordinates access through a separate SQLite lock file and preserves the previous database before replacing it. The daily timer template leaves retention and the off-server destination to the deployment decision. See the [deployment guide](DEPLOYMENT.md).
+
 ## Provisional roadmap
 
 | Milestone | Scope | Progress |
 | --- | --- | --- |
 | I. The Awakening | Project setup, basic Discord bot and guild-scoped `/ping`. | Manually verified in Discord |
 | II. The Sacred Ledger | SQLite storage, gig management, band lists and a combined schedule. | Manually verified in Discord, including refinements |
-| III. The Three Houses | Band memberships, headquarters administration and registered Discord servers. | Implemented, live Discord verification pending |
-| IV. The Keeper's Duties | Automatic schedule messages and further operational workflows. | Planned |
-| V. The Oracle | Conflict detection and reminders. | Planned |
-| VI. The Eternal Watch | Permanent server deployment. | Planned |
+| III. The Three Houses | Band memberships, headquarters administration and registered Discord servers. | Implemented. Remaining live multi-user and multi-server checks deferred to the closed beta. |
+| IV. The Keeper's Duties | Automatic schedule messages and further operational workflows. | Postponed until after initial closed-beta deployment |
+| V. The Oracle | Conflict detection and reminders. | Postponed until after initial closed-beta deployment |
+| VI. The Eternal Watch | Permanent server deployment. | Part A implemented. Part B deployment and live verification pending. |
 | VII. Beyond the Grave | Calendar integration and other extensions. | Planned |

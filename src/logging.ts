@@ -1,7 +1,8 @@
 import { ConfigurationError } from "./config.ts";
+import { DatabaseError } from "./database.ts";
 
 export function logError(context: string, error: unknown): void {
-  if (error instanceof ConfigurationError) {
+  if (error instanceof ConfigurationError || error instanceof DatabaseError) {
     console.error(`[GigKeeper] ${context}: ${error.message}`);
     return;
   }

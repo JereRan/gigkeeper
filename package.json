@@ -12,7 +12,10 @@
     "start": "node --env-file-if-exists=.env dist/index.js",
     "typecheck": "tsc --noEmit",
     "test": "node --test",
-    "register": "node --env-file-if-exists=.env src/register.ts"
+    "register": "node --env-file-if-exists=.env src/register.ts",
+    "db:backup": "node --env-file-if-exists=.env dist/db-maintenance.js backup",
+    "db:check": "node --env-file-if-exists=.env dist/db-maintenance.js check",
+    "db:restore": "node --env-file-if-exists=.env dist/db-maintenance.js restore"
   },
   "dependencies": {
     "discord.js": "14.27.0"

@@ -1,7 +1,7 @@
 import { REST } from "discord.js";
 import { Access } from "./access.ts";
-import { readAdminIds, readBotToken, readDiscordId } from "./config.ts";
-import { Ledger } from "./ledger.ts";
+import { readAdminIds, readBotToken, readDatabasePath, readDiscordId } from "./config.ts";
+import { openLedger } from "./database.ts";
 import { logError } from "./logging.ts";
 import { replaceGuildCommands } from "./registration.ts";
 
@@ -11,7 +11,7 @@ async function register(): Promise<void> {
   const headquarters = readDiscordId("DISCORD_GUILD_ID");
   const admins = readAdminIds();
   const rest = new REST({ version: "10" }).setToken(token);
-  const ledger = new Ledger("data/gigkeeper.sqlite");
+  const { ledger, close } = openLedger(readDatabasePath());
 
   try {
     new Access(ledger, headquarters, admins);
@@ -27,7 +27,7 @@ async function register(): Promise<void> {
       }
     }
   } finally {
-    ledger.close();
+    close();
   }
 }
 

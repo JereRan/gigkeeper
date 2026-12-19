@@ -108,8 +108,10 @@ export class AdminInteractions {
       const label = `${this.userLine(user)} · ${bandName(band)}`;
       if (action === "add") {
         const added = this.ledger.addMember(band, user);
-        const title = added ? "📜 Membership granted" : "📜 Membership already exists";
-        await interaction.reply({ ...notice(title, label), ...privateReply });
+        const response = added
+          ? notice("📜 Membership granted", label)
+          : notice("📜 Already a band member", `${this.userLine(user)} is already a member of **${bandName(band)}**.`);
+        await interaction.reply({ ...response, ...privateReply });
         return;
       }
       if (!this.ledger.memberBands(user).includes(band)) {

@@ -90,7 +90,10 @@ test("membership commands require an administrator at headquarters and apply imm
   const granted = await run(grant);
   assert.match(granted.title, /Membership granted/);
   assert.equal(granted.flags, 64);
-  assert.match((await run(grant)).title, /already exists/);
+  const duplicate = await run(grant);
+  assert.equal(duplicate.title, "📜 Already a band member");
+  assert.equal(duplicate.description, `Member ‹@123› · \`${member}\` is already a member of **Victimarum**.`);
+  assert.equal(duplicate.flags, 64);
   assert.deepEqual(ledger.members("victimarum"), [member]);
   assert.ok(access.writableBands(member).includes("victimarum"));
   const list = await run({ values: { band: "victimarum" } });

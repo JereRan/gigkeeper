@@ -4,6 +4,7 @@
 node_modules/
 dist/
 /data/
+/backups/
 *.db
 *.db-*
 *.sqlite

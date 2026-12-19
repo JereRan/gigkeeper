@@ -1,5 +1,7 @@
 # GigKeeper
 
+[![CI status](https://github.com/JereRan/gigkeeper/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JereRan/gigkeeper/actions/workflows/ci.yml)
+
 GigKeeper is a lightweight Discord bot for keeping track of upcoming gigs for Stormpyre, Victimarum and Seidur. Register a booking as soon as you have a band and an event name, then fill in the details when they arrive.
 
 The bot runs on Node.js with strict TypeScript, discord.js and Node's built-in SQLite module. It receives native Discord slash commands over the Gateway using the standard `Guilds` intent.
@@ -26,6 +28,8 @@ From the project directory, install the locked dependencies with `npm ci`. On Wi
 | `DISCORD_APPLICATION_ID` | Application ID from **General Information** | Registering commands |
 | `DISCORD_GUILD_ID` | ID of the existing private server that serves as headquarters | Running the bot and registering commands |
 | `GIGKEEPER_ADMIN_IDS` | Comma-separated Discord user IDs for the global administrators | Running the bot and registering commands |
+| `GIGKEEPER_DB_PATH` | SQLite file path, defaults to `data/gigkeeper.sqlite` | Optional for local use. Set an absolute path outside the checkout in production. |
+| `GIGKEEPER_BACKUP_DIR` | Directory for snapshots and pre-restore backups, defaults to `backups` | Optional for local use. Set an absolute path in production. |
 
 Run npm scripts from the project directory. Environment variables supplied by the shell or host take precedence over values in the local `.env` file. In your existing `.env`, add `GIGKEEPER_ADMIN_IDS` with the project owner's and Olli's Discord user IDs. With Developer Mode enabled, right-click each Discord user and select **Copy User ID**. Use IDs as copied, separated by a comma. Missing or invalid administrator configuration stops startup.
 
@@ -33,7 +37,7 @@ Run npm scripts from the project directory. Environment variables supplied by th
 
 1. Reuse the existing bot, private headquarters server and local database. Run `npm run register` to publish `/ping`, `/gig` and `/admin` in headquarters and refresh `/ping` and `/gig` in any other active registered server. The script reports failures per guild. Use it for initial setup and after command definitions change.
 2. Run `npm run dev` and wait for GigKeeper to log that it is ready. Node watches the TypeScript source and restarts the bot on changes. Use Ctrl+C to exit.
-3. The bot initializes `data/gigkeeper.sqlite` relative to the project directory on startup and seeds the three bands and headquarters. Existing bookings and IDs are preserved during initialization. Band memberships are granted explicitly. Git ignores the data directory, database files and SQLite sidecars.
+3. The bot initializes the configured SQLite database on startup and seeds the three bands and headquarters. Existing bookings and IDs are preserved during initialization. Band memberships are granted explicitly. Git ignores the default data and backup directories, database files and SQLite sidecars.
 
 ## Access and administration
 
@@ -89,6 +93,20 @@ npm start
 
 Automated tests use in-memory or temporary SQLite databases and offline Discord interaction fixtures. `npm start` runs the compiled JavaScript in `dist/` with the same configuration and access checks as `npm run dev`.
 
+The [CI workflow](.github/workflows/ci.yml) runs on pushes to `main`, pull requests targeting `main`, and manual dispatch from the Actions tab. It uses GitHub-hosted Ubuntu with Node.js 24 to run `npm ci`, type checking, the offline test suite, and the production build. It uses read-only repository access and cancels superseded runs for the same branch or pull request. CI requires no Discord credentials or production data.
+
+## Database maintenance
+
+Build first with `npm run build`. Use the same `GIGKEEPER_DB_PATH` for the bot, registration and maintenance.
+
+| Command | What it does |
+| --- | --- |
+| `npm run db:backup` | Takes a verified SQLite snapshot while the bot can continue running, then prints the timestamped filename. |
+| `npm run db:check -- "<snapshot path>"` | Checks a standalone backup's SQLite integrity, foreign keys and ledger tables. |
+| `npm run db:restore -- "<snapshot path>" --confirm-stopped` | With the bot stopped, checks the snapshot, backs up the current database if present, and restores to the configured path. |
+
+See the [deployment guide](docs/DEPLOYMENT.md) for Ubuntu setup, systemd templates, backup scheduling, updates and rollback. Milestone VI Part A is implemented. Part B covers the actual VM deployment and live verification.
+
 ### Manual Discord test
 
 1. Register commands in the existing development guild and start the bot. Run `/ping` and expect **The Keeper has awakened!**
@@ -111,6 +129,6 @@ Milestone I and Milestone II, including the Sacred Ledger refinements, were manu
 6. Invite the bot to a second test server. Add it through headquarters and verify `/ping`, `/gig all` and `/gig view` there with an authorized account. Verify `/admin` is absent, unregistered servers and direct messages provide no ledger access, and headquarters cannot be removed.
 7. Remove the second server through headquarters. Verify commands disappear and an already-open gig control cannot reveal new details there. Check the same ledger in headquarters and restart to verify saved memberships and server registrations persist.
 
-Milestone III awaits live Discord verification.
+Milestone III's remaining live multi-user permission and multi-server checks are pending for the closed beta.
 
 See the [project design](docs/PROJECT_DESIGN.md) for the provisional roadmap.

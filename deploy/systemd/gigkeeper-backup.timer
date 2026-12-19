@@ -1,0 +1,10 @@
+[Unit]
+Description=Run a GigKeeper SQLite backup each day
+
+[Timer]
+OnCalendar=*-*-* 04:15:00
+Persistent=true
+Unit=gigkeeper-backup.service
+
+[Install]
+WantedBy=timers.target
