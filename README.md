@@ -17,7 +17,7 @@ From the project directory, install the locked dependencies with `npm ci`. On Wi
 
 1. In the [Discord Developer Portal](https://discord.com/developers/applications), select **New Application** and name it GigKeeper. Copy the **Application ID** from **General Information**. Leave **Interactions Endpoint URL** empty so Discord delivers interactions through the Gateway.
 2. On the **Bot** page, use **Reset Token** to generate and copy the bot token. Leave the privileged Gateway intents disabled.
-3. On the **Installation** page, enable **Guild Install** and select **Discord Provided Link**. Under **Default Install Settings** for **Guild Install**, add the `bot` and `applications.commands` scopes. Leave the bot permissions empty. Save the settings.
+3. On the **Installation** page, enable **Guild Install** and select **Discord Provided Link**. Under **Default Install Settings** for **Guild Install**, add the `bot` and `applications.commands` scopes. Grant **Attach Files** in channels where members will use `/gig oispa`. Save the settings.
 4. Open the install link, choose **Add to Server**, select your test server and authorize the bot. See the [Discord installation walkthrough](https://docs.discord.com/developers/quick-start/getting-started#setting-up-an-install-link).
 5. In Discord, turn on **Developer Mode** under **User Settings → Advanced**. Right-click the test server icon and select **Copy Server ID**.
 6. Copy `.env.example` to `.env` and replace the placeholders. On PowerShell, run `Copy-Item .env.example .env`. On macOS or Linux, run `cp .env.example .env`. Keep the token private.
@@ -47,7 +47,7 @@ Run npm scripts from the project directory. Environment variables supplied by th
 | Global administrator | Full ledger access in every registered server and access to `/admin` in headquarters. |
 | Everyone else | No ledger access. Discord roles and server membership do not grant GigKeeper permissions. |
 
-Gig and administration replies are private. The member who opened a control owns it, and current access is checked when they use it. Direct messages and unregistered servers are outside the ledger. Revocation applies immediately to future requests and open controls. Previously delivered messages may still be visible to their original recipients.
+Gig and administration replies are private except for successful `/gig oispa` posts. Anyone who can read the channel can see the image. Errors remain private. The member who opened a control owns it, and current access is checked when they use it. Direct messages and unregistered servers are outside the ledger. Revocation applies immediately to future requests and open controls. Previously delivered messages may still be visible to their original recipients.
 
 | Headquarters command | What it does |
 | --- | --- |
@@ -76,6 +76,7 @@ Registration and removal use [Discord's guild command endpoint](https://docs.dis
 | `/gig remove` | Select a gig, review its ID and details, then choose **Permanently delete** or **Keep gig**. Use **Cancelled** for a real booking that fell through. |
 | `/gig view` | Search across all bands for a gig and open its details, including travel and notes. |
 | `/gig stormpyre`, `/gig victimarum`, `/gig seidur` | Show the selected band's upcoming bookings. |
+| `/gig oispa` | Oispa kaljaa. Posts only the bundled `assets/OISPAKALJAA.webp` publicly. Requires a band membership or global administrator access in a registered server and **Attach Files** for the bot. |
 | `/gig all` | Shows the combined schedule with the band on each booking. Use **Previous** and **Next** when more pages are available. |
 
 Enter exact gig and travel dates as `YYYY-MM-DD`. GigKeeper displays them as `DD.MM.YYYY`. An invalid date is reported by field and the whole submission is rejected. A gig end date requires a start date. If both travel dates are present, the end must be on or after the start. Use **Approximate date** for free text such as `September 2027`, or leave all gig dates blank for **Date TBD**. Entering exact gig dates clears the old approximate date and entering a new approximate date clears the old exact gig dates. To remove an exact range entirely, clear both its start and end.

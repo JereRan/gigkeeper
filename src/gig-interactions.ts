@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import { PermissionFlagsBits } from "discord.js";
 import type { ChatInputCommandInteraction, Interaction, ModalSubmitInteraction } from "discord.js";
 import type { Access } from "./access.ts";
 import { gigCommand } from "./commands.ts";
@@ -25,6 +27,28 @@ function isEditSection(value: string): value is EditSection {
 async function handleCommand(interaction: ChatInputCommandInteraction, ledger: Ledger, access: Access): Promise<void> {
   const subcommand = interaction.options.getSubcommand(true);
   const owner = interaction.user.id;
+
+  if (subcommand === "oispa") {
+    const permissionError = "I need Attach Files permission in this channel to post the image.";
+    if (!interaction.appPermissions?.has(PermissionFlagsBits.AttachFiles)) {
+      throw new LedgerError(permissionError);
+    }
+
+    const name = "OISPAKALJAA.webp";
+    const attachment = await fs.readFile(new URL(`../assets/${name}`, import.meta.url)).catch(() => {
+      throw new LedgerError("The image is unavailable. Please let a GigKeeper administrator know.");
+    });
+    try {
+      await interaction.reply({ files: [{ attachment, name }] });
+    } catch (error) {
+      // Channel permissions can change after Discord creates the interaction.
+      if (error instanceof Error && "code" in error && error.code === 50013) {
+        throw new LedgerError(permissionError);
+      }
+      throw error;
+    }
+    return;
+  }
 
   if (subcommand === "add") {
     const details = Object.fromEntries(optionalKeys.map((key) => [key, interaction.options.getString(key)]));

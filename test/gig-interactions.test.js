@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Access } from "../src/access.ts";
@@ -44,7 +46,7 @@ test("Discord command, modal and pagination payloads serialize within Discord li
   assert.equal(pingCommand.toJSON().name, "ping");
   assert.equal(pingReply, "The Keeper has awakened!");
   assert.deepEqual(gigCommand.toJSON().options.map((option) => option.name), [
-    "add", "edit", "remove", "view", "all", "stormpyre", "victimarum", "seidur",
+    "add", "edit", "remove", "view", "all", "stormpyre", "victimarum", "seidur", "oispa",
   ]);
   const addOptions = gigCommand.toJSON().options[0].options;
   assert.deepEqual(addOptions.filter((option) => option.required).map((option) => option.name), ["band", "name"]);
@@ -328,4 +330,63 @@ test("revoked memberships and servers cannot reuse open gig forms, confirmations
   ledger.addMember("stormpyre", member);
   ledger.disableServer(bandServer);
   assert.match((await run({ kind: "button", customId: next })).content, /registered server/);
+});
+
+function pintFixture(t) {
+  const ledger = new Ledger(":memory:");
+  t.after(() => ledger.close());
+  const access = new Access(ledger, guildId, new Set([owner]));
+  ledger.registerServer(bandServer, "Band server");
+  ledger.addMember("seidur", member);
+
+  return async ({ userId = member, guild = bandServer, permission = true, rejectUpload = false } = {}) => {
+    const interaction = fakeInteraction({ subcommand: "oispa", userId, guild });
+    interaction.appPermissions = new PermissionsBitField(permission ? PermissionFlagsBits.AttachFiles : 0n);
+    if (rejectUpload) {
+      const reply = interaction.reply;
+      interaction.reply = async (value) => {
+        if (value.files) throw Object.assign(new Error("Missing Permissions"), { code: 50013 });
+        return reply(value);
+      };
+    }
+    await handleGigInteraction(interaction, ledger, access);
+    assert.equal(interaction.responses.length, 1);
+    return interaction.responses[0];
+  };
+}
+
+test("oispa posts only the original public attachment for members and global admins", async (t) => {
+  const run = pintFixture(t);
+  const name = "OISPAKALJAA.webp";
+  const attachment = await fs.readFile(new URL("../assets/OISPAKALJAA.webp", import.meta.url));
+  for (const userId of [member, owner]) {
+    assert.deepEqual(await run({ userId }), { files: [{ name, attachment }] });
+  }
+});
+
+test("oispa privately denies non-members and admins outside registered servers", async (t) => {
+  const run = pintFixture(t);
+  for (const result of [await run({ userId: "456789012345678901" }), await run({ userId: owner, guild: "456789012345678901" })]) {
+    assert.equal(result.flags, 64);
+    assert.match(result.content, /access requires/);
+    assert.equal(result.files, undefined);
+  }
+});
+
+test("oispa reports a missing image privately", async (t) => {
+  const run = pintFixture(t);
+  t.mock.method(fs, "readFile", async () => { throw new Error("ENOENT"); });
+  const result = await run();
+  assert.equal(result.flags, 64);
+  assert.match(result.content, /image is unavailable/);
+  assert.equal(result.files, undefined);
+});
+
+test("oispa reports missing attachment permission privately before or during upload", async (t) => {
+  const run = pintFixture(t);
+  for (const result of [await run({ permission: false }), await run({ rejectUpload: true })]) {
+    assert.equal(result.flags, 64);
+    assert.match(result.content, /Attach Files/);
+    assert.equal(result.files, undefined);
+  }
 });

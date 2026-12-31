@@ -47,6 +47,8 @@ for (const band of bands) {
     .setDescription(`Show upcoming ${band.name} gigs.`));
 }
 
+gigCommand.addSubcommand((oispa) => oispa.setName("oispa").setDescription("Oispa kaljaa."));
+
 export const adminCommand = new SlashCommandBuilder()
   .setName("admin").setDescription("Manage GigKeeper access from headquarters.")
   .addSubcommandGroup((group) => {
